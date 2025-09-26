@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List 应用</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.input-section {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+#todoInput {
+    flex: 1;
+    padding: 12px;
+    font-size: 16px;
+    border: 2px solid #ddd;
+    border-radius: 5px;
+    outline: none;
+    transition: border-color 0.3s;
+}
+
+#todoInput:focus {
+    border-color: #4CAF50;
+}
+
+button {
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+}
+
+button:hover {
+    background-color: #45a049;
+}
+
+.filters {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.filter-btn {
+    padding: 8px 16px;
+    font-size: 14px;
+    background-color: #f0f0f0;
+    color: #555;
+}
+
+.filter-btn.active {
+    background-color: #4CAF50;
+    color: white;
+}
+
+.todo-list {
+    list-style-type: none;
+    margin-bottom: 20px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.todo-item {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    margin-bottom: 8px;
+    background-color: #f9f9f9;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+    margin-left: 20px;
+}
+
+.todo-item:hover {
+    background-color: #f0f0f0;
+}
+
+.todo-checkbox {
+    width: 20px;
+    height: 20px;
+    margin-right: 15px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.todo-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.todo-text {
+    font-size: 16px;
+    color: #333;
+}
+
+.todo-text.completed {
+    text-decoration: line-through;
+    color: #888;
+}
+
+.todo-date {
+    font-size: 12px;
+    color: #999;
+}
+
+.month-header {
+    background-color: #4CAF50;
+    color: white;
+    padding: 10px 15px;
+    margin: 15px 0 10px 0;
+    border-radius: 5px;
+    font-weight: bold;
+    font-size: 16px;
+    list-style-type: none;
+}
+
+.empty-message {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+    font-style: italic;
+}
+
+.delete-btn {
+    padding: 6px 12px;
+    font-size: 14px;
+    background-color: #f44336;
+    color: white;
+}
+
+.delete-btn:hover {
+    background-color: #d32f2f;
+}
+
+.summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+}
+
+#taskCount {
+    color: #555;
+    font-size: 14px;
+}
+
+#clearCompletedBtn {
+    padding: 8px 16px;
+    font-size: 14px;
+    background-color: #f0f0f0;
+    color: #555;
+}
+
+#clearCompletedBtn:hover {
+    background-color: #e0e0e0;
+}
+
+@media (max-width: 480px) {
+    .container {
+        padding: 20px;
+    }
+    
+    .input-section {
+        flex-direction: column;
+    }
+    
+    .filters {
+        flex-wrap: wrap;
+    }
+}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>我的待办事项</h1>
+        
+        <div class="input-section">
+            <input type="text" id="todoInput" placeholder="添加新的待办事项...">
+            <button id="addBtn">添加</button>
+        </div>
+        
+        <div class="filters">
+            <button class="filter-btn active" data-filter="all">全部</button>
+            <button class="filter-btn" data-filter="active">未完成</button>
+            <button class="filter-btn" data-filter="completed">已完成</button>
+        </div>
+        
+        <ul id="todoList" class="todo-list"></ul>
+        
+        <div class="summary">
+            <span id="taskCount">0 个任务</span>
+            <button id="clearCompletedBtn">清除已完成</button>
+        </div>
+    </div>
+    
+    <script>
+        // 获取DOM元素
+        const todoInput = document.getElementById('todoInput');
+        const addBtn = document.getElementById('addBtn');
+        const todoList = document.getElementById('todoList');
+        const taskCount = document.getElementById('taskCount');
+        const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+
+        // 任务数组 - 使用模拟数据初始化
+        let todos = generateMockTodos();
+        let currentFilter = 'all';
+
+        // 生成模拟数据
+        function generateMockTodos() {
+            const now = new Date();
+            const mockTodos = [
+                {
+                    id: Date.now() - 1000000000, // 1天前
+                    text: '完成项目提案',
+                    completed: false,
+                    createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24).toISOString()
+                },
+                {
+                    id: Date.now() - 864000000, // 10天前
+                    text: '回复重要邮件',
+                    completed: true,
+                    createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 10).toISOString()
+                },
+                {
+                    id: Date.now() - 604800000, // 7天前
+                    text: '购买办公用品',
+                    completed: false,
+                    createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 7).toISOString()
+                },
+                {
+                    id: Date.now() - 1728000000, // 20天前
+                    text: '准备会议资料',
+                    completed: true,
+                    createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 20).toISOString()
+                },
+                {
+                    id: Date.now() - 259200000, // 3天前
+                    text: '更新项目文档',
+                    completed: false,
+                    createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 3).toISOString()
+                }
+            ];
+            return mockTodos;
+        }
+
+        // 初始化应用
+        function initApp() {
+            // 渲染任务列表
+            renderTodos();
+            
+            // 更新任务计数
+            updateTaskCount();
+            
+            // 添加事件监听器
+            addEventListeners();
+        }
+
+        // 添加事件监听器
+        function addEventListeners() {
+            // 添加任务按钮点击事件
+            addBtn.addEventListener('click', addTodo);
+            
+            // 输入框回车事件
+            todoInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addTodo();
+                }
+            });
+            
+            // 清除已完成任务按钮点击事件
+            clearCompletedBtn.addEventListener('click', clearCompleted);
+            
+            // 过滤按钮点击事件
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // 更新当前过滤器
+                    currentFilter = this.getAttribute('data-filter');
+                    
+                    // 更新按钮样式
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 重新渲染任务列表
+                    renderTodos();
+                });
+            });
+        }
+
+        // 添加新任务
+        function addTodo() {
+            const text = todoInput.value.trim();
+            
+            if (text !== '') {
+                const todo = {
+                    id: Date.now(),
+                    text: text,
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                };
+                
+                todos.push(todo);
+                
+                // 重新渲染任务列表
+                renderTodos();
+                
+                // 更新任务计数
+                updateTaskCount();
+                
+                // 清空输入框
+                todoInput.value = '';
+            }
+        }
+
+        // 删除任务
+        function deleteTodo(id) {
+            todos = todos.filter(todo => todo.id !== id);
+            
+            // 重新渲染任务列表
+            renderTodos();
+            
+            // 更新任务计数
+            updateTaskCount();
+        }
+
+        // 切换任务完成状态
+        function toggleTodo(id) {
+            todos = todos.map(todo => {
+                if (todo.id === id) {
+                    return { ...todo, completed: !todo.completed };
+                }
+                return todo;
+            });
+            
+            // 重新渲染任务列表
+            renderTodos();
+            
+            // 更新任务计数
+            updateTaskCount();
+        }
+
+        // 清除已完成任务
+        function clearCompleted() {
+            todos = todos.filter(todo => !todo.completed);
+            
+            // 重新渲染任务列表
+            renderTodos();
+            
+            // 更新任务计数
+            updateTaskCount();
+        }
+
+        // 渲染任务列表
+        function renderTodos() {
+            // 清空任务列表
+            todoList.innerHTML = '';
+            
+            // 根据当前过滤器过滤任务
+            let filteredTodos = todos;
+            
+            if (currentFilter === 'active') {
+                filteredTodos = todos.filter(todo => !todo.completed);
+            } else if (currentFilter === 'completed') {
+                filteredTodos = todos.filter(todo => todo.completed);
+            }
+            
+            // 按月份分组任务
+            const groupedTodos = groupTodosByMonth(filteredTodos);
+            
+            // 获取所有月份并按时间顺序排序
+            const months = Object.keys(groupedTodos).sort((a, b) => {
+                // 解析年月字符串为日期对象进行比较
+                const [yearA, monthA] = a.split('-');
+                const [yearB, monthB] = b.split('-');
+                return new Date(yearA, monthA - 1) - new Date(yearB, monthB - 1);
+            });
+            
+            // 渲染分组后的任务
+            if (months.length === 0) {
+                // 如果没有任务，显示提示信息
+                const emptyMessage = document.createElement('li');
+                emptyMessage.className = 'empty-message';
+                emptyMessage.textContent = '暂无任务';
+                todoList.appendChild(emptyMessage);
+            } else {
+                months.forEach(monthKey => {
+                    const monthTodos = groupedTodos[monthKey];
+                    
+                    // 创建月份标题
+                    const monthHeader = document.createElement('li');
+                    monthHeader.className = 'month-header';
+                    monthHeader.textContent = formatMonthTitle(monthKey);
+                    todoList.appendChild(monthHeader);
+                    
+                    // 渲染该月份的所有任务
+                    monthTodos.forEach(todo => {
+                        const li = document.createElement('li');
+                        li.className = 'todo-item';
+                        
+                        // 格式化任务创建日期
+                        const taskDate = new Date(todo.createdAt);
+                        const formattedDate = `${taskDate.getDate()}日`;
+                        
+                        li.innerHTML = `
+                            <input type="checkbox" class="todo-checkbox" ${todo.completed ? 'checked' : ''} data-id="${todo.id}">
+                            <div class="todo-content">
+                                <span class="todo-text ${todo.completed ? 'completed' : ''}">${todo.text}</span>
+                                <span class="todo-date">${formattedDate}</span>
+                            </div>
+                            <button class="delete-btn" data-id="${todo.id}">删除</button>
+                        `;
+                        
+                        todoList.appendChild(li);
+                    });
+                });
+            }
+            
+            // 为新添加的任务项添加事件监听器
+            document.querySelectorAll('.todo-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    toggleTodo(id);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    deleteTodo(id);
+                });
+            });
+        }
+
+        // 更新任务计数
+        function updateTaskCount() {
+            const activeCount = todos.filter(todo => !todo.completed).length;
+            
+            if (activeCount === 1) {
+                taskCount.textContent = '1 个任务剩余';
+            } else {
+                taskCount.textContent = `${activeCount} 个任务剩余`;
+            }
+        }
+
+        // 按月份分组任务
+        function groupTodosByMonth(todos) {
+            return todos.reduce((groups, todo) => {
+                const date = new Date(todo.createdAt || todo.id); // 使用创建日期或ID作为默认日期
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0'); // 月份从0开始，所以加1
+                const monthKey = `${year}-${month}`;
+                
+                if (!groups[monthKey]) {
+                    groups[monthKey] = [];
+                }
+                
+                groups[monthKey].push(todo);
+                return groups;
+            }, {});
+        }
+
+        // 格式化月份标题
+        function formatMonthTitle(monthKey) {
+            const [year, month] = monthKey.split('-');
+            const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+            return `${year}年 ${monthNames[parseInt(month) - 1]}`;
+        }
+
+        // 当DOM加载完成后初始化应用
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
